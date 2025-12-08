@@ -16,6 +16,7 @@ def get_db_connection():
             host=result.hostname,
             port=result.port
         )
+        print("Database connection established.")
         return connection
     except Exception as e:
         print(f"Error connecting to DB: {e}")

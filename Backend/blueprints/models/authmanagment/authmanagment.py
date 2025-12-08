@@ -1,21 +1,30 @@
+from flask import request
+from dbConnection.connection import get_db_connection
+from psycopg2.extras import RealDictCursor
 
-class User:
-    def __init__(self, id, email, google_id, username=None, full_name=None, avatar=None, is_google_user=True):
-        self.id = id
-        self.email = email
-        self.google_id = google_id
-        self.username = username or email.split('@')[0]
-        self.full_name = full_name
-        self.avatar = avatar
-        self.is_google_user = is_google_user
 
-    # Optional: make it behave like a dict
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "email": self.email,
-            "username": self.username,
-            "full_name": self.full_name,
-            "avatar": self.avatar,
-            "is_google_user": self.is_google_user
-        }
+def insert_user_into_db(data):
+    conn = get_db_connection()
+    if not conn:
+        return {'success': False, 'error': 'Database connection failed'}
+
+    try:
+        cursor = conn.cursor(cursor_factory=RealDictCursor)
+        
+        query = """
+            Insert into users (id,email, google_id, name, picture, given_name, family_name)
+            VALUES (%(id)s, %(email)s, %(google_id)s, %(name)s, %(picture)s, %(given_name)s, %(family_name)s)
+            RETURNING *;
+            """
+        cursor.execute(query, data)
+        user = cursor.fetchone()
+        if not user:
+            return {'success': False, 'error': 'User insertion failed'}
+        
+        conn.commit()
+        
+        return {'success': True, 'user': user, 'message': 'User inserted successfully'}
+    except Exception as e:
+        return {'success': False, 'error': str(e)}
+    finally:
+        conn.close()

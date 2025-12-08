@@ -6,7 +6,8 @@ from dotenv import load_dotenv
 from sqlalchemy import text
 from dbConnection.extensions import db, migrate, ma
 from config import Config
-import psycopg2
+from blueprints.routes.authmanagment.authmanagment import auth_bp
+from migrations.run_migrations import run_all_migrations
 
 load_dotenv()  # Load environment variables
 
@@ -19,8 +20,11 @@ def create_app(config_class=Config):
     db.init_app(app)
     migrate.init_app(app, db)
     ma.init_app(app)
+    app.register_blueprint(auth_bp)
     
-    CORS(app, origins=os.environ.get("CORS_ORIGINS"))
+    run_all_migrations(app)
+    
+    # CORS(app, origins=os.environ.get("CORS_ORIGINS"))
 
     return app   
 
